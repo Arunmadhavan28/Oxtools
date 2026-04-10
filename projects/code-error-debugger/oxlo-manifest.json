@@ -1,0 +1,10 @@
+{
+  "name": "Code Error Debugger",
+  "category": "Developer Tools",
+  "problem": "Cryptic stacktraces waste hours of debugging time.",
+  "useCase": "Paste an error log and get a root-cause analysis and fix.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8004,
+  "demo_url": "http://localhost:8004"
+}

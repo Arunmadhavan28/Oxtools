@@ -1,0 +1,10 @@
+{
+  "name": "Color Palette Extractor",
+  "category": "Design & UI",
+  "problem": "Building cohesive design systems and extracting brand colors from scratch is time-consuming.",
+  "useCase": "Upload any image to extract exact hex codes and get color mood and UI pairing suggestions.",
+  "model": "Kimi Vision",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8013,
+  "demo_url": "http://localhost:8013"
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><title>Code Error Debugger — Oxtools</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Paste an error log and get a root-cause analysis and fix."/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{"oxlo-primary":"#03F7B5","oxlo-muted":"#8B92A8"}}}}</script>
+  <style>body{background-color:#0B0D14}::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:9999px}#request-badge.exhausted{border-color:rgba(239,68,68,.35);background-color:rgba(239,68,68,.08);color:#f87171}</style>
+</head>
+<body class="text-white font-sans min-h-screen flex flex-col antialiased">
+  <header class="border-b border-white/[0.05] py-4 px-6 flex items-center justify-between sticky top-0 bg-[#0B0D14] z-10">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-oxlo-primary/10 border border-oxlo-primary/25 flex items-center justify-center">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="1" y="4" width="6" height="8" rx="1" fill="#03F7B5" opacity="0.65"/><rect x="9" y="4" width="6" height="5" rx="1" fill="#03F7B5"/></svg>
+      </div>
+      <div><p class="text-sm font-semibold text-white leading-none">Code Error Debugger</p><p class="text-[10px] text-oxlo-muted mt-0.5">Oxlo AI Tool &nbsp;&middot;&nbsp; DeepSeek R1</p></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div id="request-badge" class="flex items-center gap-2 px-3 py-1 rounded-full border border-oxlo-primary/25 bg-oxlo-primary/10 text-[11px] font-semibold text-oxlo-primary transition-colors">
+        Requests: <span id="request-counter">5</span>/5
+      </div>
+      <a href="https://oxlo.ai" target="_blank" rel="noopener" class="text-[11px] text-oxlo-muted hover:text-oxlo-primary transition-colors">oxlo.ai &#x2197;</a>
+    </div>
+  </header>
+  <main class="flex gap-6 w-full max-w-7xl mx-auto px-6 py-8 flex-1">
+    <div class="w-2/5 flex flex-col gap-5">
+      <div class="bg-[#181C28] rounded-2xl border border-white/[0.05] p-6 flex flex-col gap-5">
+        <div class="flex flex-col gap-1"><label class="text-[10px] font-semibold text-oxlo-muted uppercase tracking-widest">Error Log / Stack Trace</label><textarea id="error_log" class="w-full min-h-[130px] bg-[#0B0D14] border border-white/10 rounded-xl p-4 text-sm text-white placeholder-white/30 resize-none outline-none focus:border-oxlo-primary/60 transition" placeholder="Paste the full error or stack trace here..."></textarea></div>
+        <div class="flex flex-col gap-1"><label class="text-[10px] font-semibold text-oxlo-muted uppercase tracking-widest">Source Code (Optional)</label><textarea id="source_code" class="w-full min-h-[130px] bg-[#0B0D14] border border-white/10 rounded-xl p-4 text-sm text-white placeholder-white/30 resize-none outline-none focus:border-oxlo-primary/60 transition" placeholder="Paste relevant source code (optional)..."></textarea></div>
+        
+        <button id="run-btn" class="w-full mt-2 rounded-xl py-3.5 flex items-center justify-center gap-2 bg-oxlo-primary font-semibold text-sm text-[#0B0D14] hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">
+          <svg id="btn-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="btn-text">Run Tool</span>
+        </button>
+      </div>
+      <div id="error-banner" class="hidden rounded-xl bg-red-500/10 border border-red-400/25 px-5 py-4 text-red-400 text-sm leading-relaxed"></div>
+    </div>
+    <div class="w-3/5 h-[75vh] flex flex-col bg-[#12151F] border border-white/10 rounded-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.05]">
+        <div class="flex items-center gap-2"><div class="w-1.5 h-1.5 rounded-full bg-oxlo-primary animate-pulse"></div><span class="text-white text-sm font-medium">Output</span></div>
+        <button id="copy-btn" class="text-[11px] font-medium text-oxlo-muted border border-white/[0.08] rounded-lg px-3 py-1.5 hover:text-white hover:border-white/20 transition-colors">Copy</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <pre id="output-pane" class="text-sm font-mono text-white/85 whitespace-pre-wrap break-words leading-relaxed">Output will appear here after running the tool.</pre>
+      </div>
+    </div>
+  </main>
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div class="bg-[#181C28] border border-white/10 rounded-2xl p-8 max-w-[420px] w-[90%] shadow-2xl relative">
+      <button id="modal-close" class="absolute top-4 right-4 text-white/50 hover:text-white"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <h2 class="text-xl font-bold text-white mb-2">Usage Limit Reached</h2>
+      <p class="text-sm text-oxlo-muted leading-relaxed mb-6">You have used all 5 free requests. Upgrade to continue.</p>
+      <a href="https://portal.oxlo.ai/dashboard/billings" target="_blank" class="block w-full text-center bg-oxlo-primary text-[#0B0D14] font-bold py-3 rounded-xl hover:opacity-90 transition mb-3">Upgrade to Pro</a>
+      <button id="modal-close-2" class="w-full py-3 text-sm text-oxlo-muted border border-white/10 rounded-xl hover:border-white/20 hover:text-white transition">Close</button>
+    </div>
+  </div>
+  <script>
+    const runBtn=document.getElementById("run-btn"),btnText=document.getElementById("btn-text"),btnIcon=document.getElementById("btn-icon"),outputPane=document.getElementById("output-pane"),copyBtn=document.getElementById("copy-btn"),errBanner=document.getElementById("error-banner"),upgradeModal=document.getElementById("upgrade-modal"),requestCounter=document.getElementById("request-counter"),requestBadge=document.getElementById("request-badge");
+    let requestsUsed=0;
+    function showModal(){upgradeModal.classList.remove("hidden")}
+    function hideModal(){upgradeModal.classList.add("hidden")}
+    document.getElementById("modal-close").addEventListener("click",hideModal);
+    document.getElementById("modal-close-2").addEventListener("click",hideModal);
+    upgradeModal.addEventListener("click",e=>{if(e.target===upgradeModal)hideModal()});
+    runBtn.addEventListener("click",async()=>{
+      const payload={"error_log": document.getElementById("error_log").value, "source_code": document.getElementById("source_code").value};
+      if(!Object.values(payload).some(v=>v&&v.trim()))return;
+      errBanner.classList.add("hidden");runBtn.disabled=true;btnText.textContent="Running...";btnIcon.style.display="none";outputPane.textContent="Generating...";
+      try{
+        const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payload})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok){
+          const detail=data.detail||`HTTP ${res.status}`;
+          if(detail.includes("Session limit reached")||detail.includes("Concurrency limit exceeded")){runBtn.disabled=true;btnText.textContent="Limit Reached";btnIcon.style.display="none";showModal();return}
+          errBanner.textContent="Error: "+detail;errBanner.classList.remove("hidden");outputPane.textContent="Output will appear here after running the tool.";return;
+        }
+        requestsUsed++;const rem=Math.max(0,5-requestsUsed);requestCounter.textContent=rem;if(rem===0)requestBadge.classList.add("exhausted");
+        outputPane.textContent=data.result||"(empty response)";
+      }catch(e){errBanner.textContent="Network error: "+e.message;errBanner.classList.remove("hidden");outputPane.textContent="Output will appear here after running the tool.";}
+      finally{if(btnText.textContent==="Running..."){btnText.textContent="Run Tool";btnIcon.style.display="";runBtn.disabled=false}}
+    });
+    copyBtn.addEventListener("click",()=>{const t=outputPane.textContent;if(!t||t==="Output will appear here after running the tool.")return;navigator.clipboard.writeText(t);copyBtn.textContent="Copied!";setTimeout(()=>copyBtn.textContent="Copy",2000)});
+  </script>
+</body></html>

@@ -1,0 +1,10 @@
+{
+  "name": "CSV Insight Generator",
+  "category": "Data & Analytics",
+  "problem": "Business teams receive raw CSV exports but lack SQL or Python skills to extract meaningful insights.",
+  "useCase": "Upload a CSV file and receive an automatic summary of trends, anomalies, and key statistics.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8010,
+  "demo_url": "http://localhost:8010"
+}

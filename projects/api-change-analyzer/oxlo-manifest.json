@@ -1,0 +1,10 @@
+{
+  "name": "API Change Analyzer",
+  "category": "Data & APIs",
+  "problem": "APIs get updated and things break, but it's unclear what exactly changed.",
+  "useCase": "Compare API versions and understand structural differences instantly.",
+  "model": "DeepSeek V3",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8002,
+  "demo_url": "http://localhost:8002"
+}

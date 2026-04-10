@@ -1,0 +1,10 @@
+{
+  "name": "PDF Text Summarizer",
+  "category": "Documentation",
+  "problem": "Users frequently receive massive 100-page PDFs or legal documents and just need the summary.",
+  "useCase": "Upload massive documents to instantly extract key text or summarize the entire file.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8012,
+  "demo_url": "http://localhost:8012"
+}

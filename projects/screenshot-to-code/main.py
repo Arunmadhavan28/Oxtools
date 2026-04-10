@@ -1,23 +1,25 @@
 """
-main.py  —  Screenshot to Code API  (v3)
+main.py  —  Screenshot to Code API  (v4)
 
 Pipeline
 --------
-1. Compress the uploaded image with Pillow (max 1024 px, RGB JPEG).
-2. Send the compressed image to mistral-7b via the Oxlo API to generate
-   a complete HTML + Tailwind document.
-3. Render that HTML in a headless Chromium browser (Playwright) inside a
+1. Validate the caller's IP against the in-memory rate limit store.
+   Raise HTTP 429 if the session quota (RATE_LIMIT_MAX_REQUESTS) is exceeded.
+2. Compress the uploaded image with Pillow (max 1024 px, RGB JPEG).
+3. Send the compressed image to the caller-selected vision model via the
+   Oxlo API to generate a complete HTML + Tailwind document.
+4. Render that HTML in a headless Chromium browser (Playwright) inside a
    temporary file, and capture a viewport screenshot.
-4. Pixel-diff the original image (resized to viewport dimensions) against
+5. Pixel-diff the original image (resized to viewport dimensions) against
    the Playwright screenshot using PIL.ImageChops.  Calculate an exact
    accuracy percentage from the ratio of identical pixels to total pixels.
-5. Return { code, accuracy_score } to the caller.  If Playwright is
+6. Return { code, accuracy_score } to the caller.  If Playwright is
    unavailable or fails, accuracy_score is returned as null.
 
 API surface
 -----------
 GET  /api/oxtools  →  tool manifest (list-wrapped for the Oxlo registry)
-POST /api/generate →  multipart image upload; JSON response
+POST /api/generate →  multipart form upload (file + model_id); JSON response
 GET  /             →  static/index.html
 """
 
@@ -25,13 +27,16 @@ from __future__ import annotations
 
 import os
 import json
+import time
+import asyncio
 import base64
 import tempfile
+import threading
 from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, Form, Request, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
@@ -69,6 +74,11 @@ COMPRESS_MAX_PX: int = 1024
 COMPRESS_JPEG_QUALITY: int = 85
 
 # ---------------------------------------------------------------------------
+# Rate limiting
+# ---------------------------------------------------------------------------
+RATE_LIMIT_MAX_REQUESTS: int = 5
+_rate_limit_store: dict[str, int] = {}
+_rate_limit_lock: threading.Lock = threading.Lock()# ---------------------------------------------------------------------------
 # Manifest endpoint
 # ---------------------------------------------------------------------------
 
@@ -136,19 +146,14 @@ def compress_uploaded_image(raw_bytes: bytes) -> tuple[str, str, Image.Image]:
 # ---------------------------------------------------------------------------
 
 _GENERATION_SYSTEM_PROMPT = """
-You are a senior frontend developer specialising in HTML and Tailwind CSS.
-
-Your task is to convert the provided UI screenshot into a complete, self-contained
-HTML document that faithfully reproduces the layout, typography, colour scheme,
-spacing, and every visible UI component.
-
-Strict output rules:
-  - Return raw HTML only.  No markdown code fences.  No prose explanations.
-  - The document must include the Tailwind CSS CDN <script> tag in <head>.
-  - Use semantic HTML5 elements: <header>, <main>, <section>, <nav>, <footer>.
-  - Every interactive element (button, input, link) must include Tailwind hover
-    and focus variants where applicable.
-  - Do not invent content or UI that is not visible in the screenshot.
+You are an expert frontend developer and UI architect. Recreate the provided UI screenshot identically using HTML and Tailwind CSS.
+CRITICAL INSTRUCTIONS:
+1. Structure First: Analyze the layout. Rigorously use Flexbox (`flex`, `items-center`, `justify-between`) and CSS Grid to align elements perfectly. 
+2. Pixel Perfection: Use exact Tailwind arbitrary values for spacing, sizing, and colors (e.g., `w-[15px]`, `bg-[#ff6600]`, `p-[12px]`). Do not guess with standard Tailwind classes.
+3. Typography: Replicate font sizes, weights, and alignments exactly. 
+4. Images & Icons: Generate accurate inline SVG code for icons. Use `https://placehold.co/WIDTHxHEIGHT/EFEFEF/CCCCCC` for complex images.
+5. Zero Interactivity: NO `<script>` tags, custom Javascript, or onclick handlers. 
+OUTPUT FORMAT: Return ONLY raw HTML starting with `<!DOCTYPE html>`. Include the Tailwind CDN in the `<head>`.
 """.strip()
 
 
@@ -162,16 +167,16 @@ def build_image_url_part(b64: str, mime: str) -> dict:
 
 def call_vision_model(
     client: OpenAI,
-    model: str,
     image_b64: str,
     mime_type: str,
+    previous_code: Optional[str] = None,
+    update_prompt: Optional[str] = None,
 ) -> str:
     """
     Send the screenshot to the vision model and return the generated HTML.
 
     Args:
         client:     Initialised OpenAI client pointed at api.oxlo.ai/v1.
-        model:      Model identifier (e.g. "mistral-7b").
         image_b64:  Base64-encoded JPEG of the compressed screenshot.
         mime_type:  MIME type string for the image data URI.
 
@@ -181,33 +186,63 @@ def call_vision_model(
     Raises:
         HTTPException 502 on any API-level error.
     """
-    try:
-        response = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": _GENERATION_SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": [
-                        build_image_url_part(image_b64, mime_type),
-                        {
-                            "type": "text",
-                            "text": (
-                                "Convert this UI screenshot into a complete HTML document "
-                                "using Tailwind CSS.  Return only the HTML, no markdown."
-                            ),
-                        },
-                    ],
-                },
-            ],
-            max_tokens=4096,
-        )
-        return response.choices[0].message.content or ""
-    except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Oxlo API request failed: {exc}",
-        ) from exc
+    _MAX_ATTEMPTS = 2  # Initial attempt + one concurrency retry.
+
+    for attempt in range(_MAX_ATTEMPTS):
+        try:
+            if previous_code and update_prompt:
+                text_instruction = f"You previously generated HTML for this UI. CURRENT HTML:\n```html\n{previous_code}\n```\nUSER UPDATE REQUEST: {update_prompt}\nApply the user's update. Return ONLY the raw updated HTML document. Maintain previous structural fidelity."
+            else:
+                text_instruction = "Convert this UI screenshot into a complete, self-contained HTML document using Tailwind CSS. Return ONLY the raw HTML."
+
+            response = client.chat.completions.create(
+                model="kimi-k2.5",
+                messages=[
+                    {"role": "system", "content": _GENERATION_SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": [
+                            build_image_url_part(image_b64, mime_type),
+                            {
+                                "type": "text",
+                                "text": text_instruction,
+                            },
+                        ],
+                    },
+                ],
+                max_tokens=2048,
+            )
+            return response.choices[0].message.content or ""
+
+        except Exception as exc:
+            # Detect upstream concurrency throttle and retry once.
+            exc_str = str(exc)
+            is_concurrency_429 = (
+                "429" in exc_str and "Concurrency limit exceeded" in exc_str
+            )
+            if is_concurrency_429 and attempt == 0:
+                # Try to extract retry_after from the exception body.
+                retry_after: int = 5  # safe default
+                try:
+                    # openai-python wraps the JSON body in exc.body or exc.response.
+                    body: dict = {}
+                    if hasattr(exc, "body") and isinstance(exc.body, dict):
+                        body = exc.body
+                    elif hasattr(exc, "response"):
+                        body = exc.response.json()
+                    retry_after = int(body.get("retry_after", retry_after))
+                except Exception:
+                    pass
+                time.sleep(retry_after)
+                continue  # proceed to attempt 1
+
+            raise HTTPException(
+                status_code=502,
+                detail=f"Oxlo API request failed: {exc}",
+            ) from exc
+
+    # Should be unreachable, but satisfies type checkers.
+    raise HTTPException(status_code=502, detail="Oxlo API request failed after retry.")
 
 
 # ---------------------------------------------------------------------------
@@ -312,15 +347,25 @@ async def render_html_and_diff(
 
 
 @app.post("/api/generate")
-async def generate_code(file: UploadFile = File(...)) -> JSONResponse:
+async def generate_code(
+    request: Request,
+    file: UploadFile = File(...),
+    previous_code: Optional[str] = Form(None),
+    update_prompt: Optional[str] = Form(None),
+) -> JSONResponse:
     """
     Accept a UI screenshot and return generated HTML with a pixel-diff score.
 
+    Form fields:
+        file          — Image upload (PNG, JPG, or WEBP).
+        previous_code — Existing HTML string from previous session state.
+        update_prompt — Refinement request targeting changes to previous code.
+
     Workflow:
-      1. Validate the uploaded file is an image.
+      1. Validate the uploaded file content-type.
       2. Read API credentials from environment variables.
       3. Compress the image with Pillow.
-      4. Call the Oxlo vision model to generate HTML.
+      4. Call the selected Oxlo vision model to generate HTML.
       5. Render the HTML in headless Chromium and compute a pixel-diff score.
       6. Return { code, accuracy_score }.
 
@@ -332,14 +377,34 @@ async def generate_code(file: UploadFile = File(...)) -> JSONResponse:
 
     accuracy_score is null when Playwright is unavailable or the render fails.
     """
+
+    # ------------------------------------------------------------------
+    # Step 1: IP-based rate limit check.
+    # ------------------------------------------------------------------
+    client_ip: str = request.client.host if request.client else "unknown"
+
+    with _rate_limit_lock:
+        current_count: int = _rate_limit_store.get(client_ip, 0)
+        if current_count >= RATE_LIMIT_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=429,
+                detail="Session limit reached."
+            )
+        _rate_limit_store[client_ip] = current_count + 1
+
+    # ------------------------------------------------------------------
+    # Step 2: Validate uploaded file.
+    # ------------------------------------------------------------------
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
             status_code=400,
             detail="The uploaded file must be an image (PNG, JPG, or WEBP).",
         )
 
+    # ------------------------------------------------------------------
+    # Step 4: Resolve API credentials.
+    # ------------------------------------------------------------------
     api_key: Optional[str] = os.environ.get("OXLO_API_KEY")
-    model: str = os.environ.get("OXLO_VISION_MODEL", "mistral-7b")
 
     if not api_key:
         raise HTTPException(
@@ -351,13 +416,19 @@ async def generate_code(file: UploadFile = File(...)) -> JSONResponse:
 
     raw_bytes: bytes = await file.read()
 
-    # Step 1: Compress and encode image for the vision API.
+    # Step 5: Compress and encode image for the vision API.
     image_b64, mime_type, reference_pil_image = compress_uploaded_image(raw_bytes)
 
-    # Step 2: Generate HTML from the compressed screenshot.
-    generated_html: str = call_vision_model(oxlo_client, model, image_b64, mime_type)
+    # Step 6: Generate HTML using the caller-specified vision model.
+    # call_vision_model is synchronous and may call time.sleep() on a
+    # concurrency retry.  Running it in the default thread-pool executor
+    # keeps the event loop unblocked during the sleep.
+    loop = asyncio.get_event_loop()
+    generated_html: str = await loop.run_in_executor(
+        None, call_vision_model, oxlo_client, image_b64, mime_type, previous_code, update_prompt
+    )
 
-    # Step 3: Render in headless Chromium and pixel-diff against the original.
+    # Step 7: Render in headless Chromium and pixel-diff against the original.
     accuracy_score: Optional[str] = await render_html_and_diff(
         generated_html, reference_pil_image
     )

@@ -1,0 +1,10 @@
+{
+  "name": "Mock API Generator",
+  "category": "Data & APIs",
+  "problem": "Writing realistic mock API responses by hand is tedious.",
+  "useCase": "Describe an API schema and get exact JSON mock data.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8003,
+  "demo_url": "http://localhost:8003"
+}

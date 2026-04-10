@@ -133,6 +133,164 @@
       50%       { box-shadow: 0 0 0 8px rgba(3,247,181,0); }
     }
     #accuracy-badge { animation: badgePulse 2.4s ease-in-out 3; }
+
+    /* Custom model dropdown */
+    #model-dropdown-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background-color: #12151F;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-family: 'Inter', ui-sans-serif, system-ui;
+      font-size: 0.8125rem;
+      color: #FFFFFF;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      outline: none;
+      user-select: none;
+    }
+    #model-dropdown-trigger:hover { border-color: rgba(3,247,181,0.30); }
+    #model-dropdown-trigger.open  { border-color: rgba(3,247,181,0.55); box-shadow: 0 0 0 3px rgba(3,247,181,0.10); }
+    #model-dropdown-trigger .trigger-chevron {
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+      color: #8B92A8;
+    }
+    #model-dropdown-trigger.open .trigger-chevron { transform: rotate(180deg); }
+
+    #model-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 50;
+      background: #0B0D14;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.55);
+      animation: fadeIn 0.18s ease forwards;
+    }
+    #model-dropdown-menu.open { display: block; }
+
+    .model-group-label {
+      padding: 8px 12px 4px;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8B92A8;
+    }
+    .model-group-label.pro-label  { color: #a78bfa; }
+    .model-group-label.prem-label { color: #f59e0b; }
+
+    .model-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      font-size: 0.8125rem;
+      color: #FFFFFF;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .model-item:hover { background-color: rgba(255,255,255,0.04); }
+    .model-item.active {
+      background-color: rgba(3,247,181,0.07);
+      color: #03F7B5;
+    }
+    .model-item[data-tier="pro"],
+    .model-item[data-tier="premium"] {
+      color: #8B92A8;
+    }
+    .model-item[data-tier="pro"]:hover,
+    .model-item[data-tier="premium"]:hover { background-color: rgba(255,255,255,0.03); }
+    .model-item .lock-icon { flex-shrink: 0; color: #8B92A8; }
+    .model-item .tier-badge {
+      margin-left: auto;
+      font-size: 0.5625rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .model-item[data-tier="pro"] .tier-badge {
+      background: rgba(167,139,250,0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(167,139,250,0.25);
+    }
+    .model-item[data-tier="premium"] .tier-badge {
+      background: rgba(245,158,11,0.10);
+      color: #f59e0b;
+      border: 1px solid rgba(245,158,11,0.20);
+    }
+    .model-dropdown-divider {
+      height: 1px;
+      background: rgba(255,255,255,0.05);
+      margin: 4px 0;
+    }
+    #request-badge.exhausted {
+      border-color: rgba(239,68,68,0.35);
+      background-color: rgba(239,68,68,0.08);
+      color: #f87171;
+    }
+
+    /* Request counter badge */
+    #request-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1px solid rgba(3,247,181,0.25);
+      background-color: rgba(3,247,181,0.08);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      color: #03F7B5;
+      white-space: nowrap;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    #request-badge.exhausted {
+      border-color: rgba(239,68,68,0.35);
+      background-color: rgba(239,68,68,0.08);
+      color: #f87171;
+    }
+
+    /* Upgrade modal */
+    #upgrade-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background-color: rgba(11,13,20,0.85);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    #upgrade-modal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #upgrade-modal-card {
+      background: #181C28;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 1.25rem;
+      padding: 2rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+    }
   </style>
 </head>
 
@@ -155,17 +313,23 @@
         <p class="text-[10px] text-oxlo-muted mt-0.5 hidden sm:block">Oxlo Visual Diff Engine — v2</p>
       </div>
     </div>
-    <a href="https://oxlo.ai" target="_blank" rel="noopener"
-       class="text-[11px] text-oxlo-muted hover:text-oxlo-primary transition-colors duration-200 flex items-center gap-1">
-      oxlo.ai
-      <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M2 10 10 2M4.5 2H10v5.5"/>
-      </svg>
-    </a>
+    <div class="flex items-center gap-3">
+      <div id="request-badge" class="flex items-center gap-2 px-3 py-1 rounded-full border border-oxlo-primary/25 bg-oxlo-primary/10 text-[11px] font-semibold text-oxlo-primary transition-colors"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Requests: <span id="request-counter">5</span>/5</div>
+      <a href="https://oxlo.ai" target="_blank" rel="noopener"
+         class="text-[11px] text-oxlo-muted hover:text-oxlo-primary transition-colors duration-200 flex items-center gap-1">
+        oxlo.ai
+        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M2 10 10 2M4.5 2H10v5.5"/>
+        </svg>
+      </a>
+    </div>
   </header>
 
   <!-- MAIN -->
-  <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8 animate-fade-in">
+  <main class="flex gap-6 w-full max-w-7xl mx-auto px-6 py-8">
+    
+    <!-- LEFT PANEL -->
+    <div class="w-2/5 flex flex-col gap-6">
 
     <!-- Hero -->
     <section class="text-center animate-slide-up" style="animation-delay:0.04s">
@@ -220,6 +384,8 @@
             <p id="file-name" class="text-oxlo-primary text-[11px] font-mono"></p>
           </div>
         </div>
+
+
 
         <!-- Generate button -->
         <button id="submit-btn" disabled
@@ -288,9 +454,30 @@
         </div>
       </div>
     </section>
+    <!-- Error banner -->
+    <div id="error-banner"
+         class="hidden rounded-xl bg-red-500/10 border border-red-400/25 px-5 py-4
+                text-red-400 text-sm flex items-start gap-3"
+         role="alert">
+      <svg class="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p id="error-message"></p>
+    </div>
 
-    <!-- Result card (hidden until response) -->
-    <section id="result-section" class="hidden animate-slide-up">
+    </div> <!-- End Left Panel -->
+
+    <!-- RIGHT PANEL -->
+    <div class="w-3/5 h-[75vh] overflow-y-auto bg-[#12151F] border border-white/10 rounded-2xl p-6 hidden-scrollbar">
+      <!-- We will move the result section inside right panel. Wait, my previous chunk targeted result-section. I need to move result-section... -->
+
+
+    <!-- Result card -->
+    <section id="result-section" class="flex flex-col h-full">
 
       <!-- Accuracy badge -->
       <div class="flex items-center gap-3 mb-4">
@@ -341,8 +528,8 @@
         </div>
 
         <!-- Preview Container -->
-        <div id="preview-container" class="p-4 bg-white/5 mx-2 my-2 rounded-xl border border-white/[0.05]">
-          <iframe id="preview-frame" class="w-full h-[600px] bg-white rounded-xl border-0 shadow-inner"></iframe>
+        <div id="preview-container" class="relative w-full aspect-video bg-white/5 mx-2 my-2 rounded-xl border border-white/[0.05] overflow-hidden">
+          <iframe id="preview-frame" sandbox="allow-scripts" class="absolute top-0 left-0 bg-white border-0 origin-top-left"></iframe>
         </div>
 
         <!-- Code block (hidden by default) -->
@@ -350,24 +537,41 @@
           <pre id="code-block" class="text-oxlo-primary whitespace-pre-wrap break-words"><code id="code-output"></code></pre>
         </div>
       </div>
+
+      <!-- Iterative Chat UI -->
+      <div class="mt-4 flex items-center gap-3 p-2 bg-[#12151F] border border-white/[0.05] rounded-xl relative">
+        <input id="chat-input" type="text" placeholder="E.g., Make the header orange..."
+               class="flex-1 bg-transparent border-0 text-white text-sm px-3 py-2 outline-none placeholder:text-white/30" />
+        <button id="chat-submit"
+                class="bg-oxlo-primary text-[#0B0D14] text-xs font-bold px-4 py-2.5 rounded-lg hover:bg-oxlo-primary/90 transition-colors">
+          Send
+        </button>
+      </div>
     </section>
 
-    <!-- Error banner -->
-    <div id="error-banner"
-         class="hidden rounded-xl bg-red-500/10 border border-red-400/25 px-5 py-4
-                text-red-400 text-sm flex items-start gap-3"
-         role="alert">
-      <svg class="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-           aria-hidden="true">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
-        <line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>
-      <p id="error-message"></p>
-    </div>
 
   </main>
+
+  <!-- UPGRADE MODAL -->
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div class="bg-[#181C28] border border-white/10 rounded-2xl p-6 md:p-8 max-w-[420px] w-[90%] shadow-2xl relative">
+      <button id="upgrade-modal-close" class="absolute top-4 right-4 text-white/50 hover:text-white transition-colors">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h2 class="text-xl font-bold text-white tracking-tight">Usage Limit Reached</h2>
+      </div>
+      <p class="text-sm text-oxlo-muted leading-relaxed mb-6">
+        You have used all 5 free requests for this session. Please upgrade your billing plan to continue generating pixel-perfect code.
+      </p>
+      <a href="https://portal.oxlo.ai/dashboard/billings" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-oxlo-primary text-[#0B0D14] font-bold py-3 px-4 rounded-xl hover:bg-oxlo-primary/90 transition-colors shadow-[0_0_20px_rgba(3,247,181,0.2)]">
+        Upgrade to Pro
+      </a>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <footer class="border-t border-white/[0.05] py-4 px-6 text-center text-oxlo-muted text-[11px]">
@@ -408,6 +612,53 @@
     const codeContainer    = document.getElementById('code-container');
     const previewFrame     = document.getElementById('preview-frame');
 
+    function scaleIframe() {
+      previewFrame.style.width = '1280px';
+      previewFrame.style.height = '800px';
+      const scaleRatio = previewContainer.clientWidth / 1280;
+      previewFrame.style.transform = 'scale(' + scaleRatio + ')';
+    }
+
+    window.addEventListener('resize', scaleIframe);
+
+    const SESSION_LIMIT = 5;
+    let requestsUsed = 0;
+    const requestBadge = document.getElementById('request-badge');
+    const requestCounter = document.getElementById('request-counter');
+
+    function decrementCounter() {
+      requestsUsed += 1;
+      const remaining = Math.max(0, SESSION_LIMIT - requestsUsed);
+      requestCounter.textContent = remaining;
+      if (remaining === 0) {
+        requestBadge.classList.add('exhausted');
+      }
+    }    // Upgrade modal
+    const upgradeModal      = document.getElementById('upgrade-modal');
+    const upgradeModalClose = document.getElementById('upgrade-modal-close');
+
+    function showUpgradeModal() {
+      upgradeModal.classList.add('visible');
+    }
+
+    function hideUpgradeModal() {
+      upgradeModal.classList.remove('visible');
+    }
+
+
+
+    upgradeModalClose.addEventListener('click', hideUpgradeModal);
+
+    // Close modal on backdrop click.
+    upgradeModal.addEventListener('click', (e) => {
+      if (e.target === upgradeModal) hideUpgradeModal();
+    });
+
+    // Close modal on Escape key.
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideUpgradeModal();
+    });
+
     let selectedFile = null;
 
     // Tab switching logic
@@ -419,6 +670,7 @@
       
       previewContainer.classList.remove('hidden');
       codeContainer.classList.add('hidden');
+      scaleIframe();
     });
 
     tabCode.addEventListener('click', () => {
@@ -596,6 +848,10 @@
     submitBtn.addEventListener('click', async () => {
       if (!selectedFile) return;
 
+      // Disable immediately to prevent concurrent API calls from double-clicks.
+      submitBtn.disabled = true;
+      btnText.textContent = 'Processing...';
+
       hideError();
       setButtonLoading(true);
       resultSection.classList.add('hidden');
@@ -608,19 +864,24 @@
         const res = await fetch('/api/generate', { method: 'POST', body: formData });
         stopProgressAnimation();
 
+
+
         if (!res.ok) {
           const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
           throw new Error(err.detail || `HTTP ${res.status}`);
         }
 
         const data = await res.json();
+        
+        decrementCounter();
 
         codeOutput.textContent = data.code || '<!-- No output returned -->';
         previewFrame.srcdoc = data.code || '';
         accuracyValue.textContent = data.accuracy_score || 'N/A';
 
-        // Always reset to preview tab on new generation
+        // Always reset to preview tab on new generation.
         tabPreview.click();
+        scaleIframe();
 
         progressSection.classList.add('hidden');
         resultSection.classList.remove('hidden');
@@ -628,7 +889,15 @@
       } catch (err) {
         stopProgressAnimation();
         progressSection.classList.add('hidden');
-        showError(err.message || 'Request failed. Check the server logs.');
+        if (err.message && (err.message.includes("Session limit reached") || err.message.includes("Concurrency limit exceeded"))) {
+          setButtonLoading(false);
+          submitBtn.disabled = true;
+          btnText.textContent = 'Limit Reached';
+          btnIcon.classList.add('hidden');
+          showUpgradeModal();
+        } else {
+          showError(err.message || 'Request failed. Check the server logs.');
+        }
       } finally {
         setButtonLoading(false);
       }
@@ -668,6 +937,77 @@
       } catch {
         showError('Clipboard access denied. Select and copy the code manually.');
       }
+    });
+
+    // -------------------------------------------------------------------------
+    // Iterative Chat Submit Logic
+    // -------------------------------------------------------------------------
+    const chatInput = document.getElementById('chat-input');
+    const chatSubmit = document.getElementById('chat-submit');
+    
+    async function handleChatSubmit() {
+      const promptText = chatInput.value.trim();
+      if (!promptText || !selectedFile) return;
+
+      chatInput.disabled = true;
+      chatSubmit.disabled = true;
+      chatSubmit.textContent = '...';
+
+      hideError();
+      resultSection.classList.add('hidden');
+      progressSection.classList.remove('hidden');
+      runProgressAnimation();
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('previous_code', codeOutput.textContent);
+      formData.append('update_prompt', promptText);
+
+      try {
+        const res = await fetch('/api/generate', { method: 'POST', body: formData });
+        stopProgressAnimation();
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+
+        codeOutput.textContent = data.code || '<!-- No output returned -->';
+        previewFrame.srcdoc = data.code || '';
+        accuracyValue.textContent = data.accuracy_score || 'N/A';
+
+        tabPreview.click();
+        scaleIframe();
+
+        progressSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        chatInput.value = '';
+      } catch (err) {
+        stopProgressAnimation();
+        progressSection.classList.add('hidden');
+        if (err.message && (err.message.includes("Session limit reached") || err.message.includes("Concurrency limit exceeded"))) {
+            chatInput.disabled = true;
+            chatSubmit.disabled = true;
+            chatSubmit.textContent = 'Limit Reached';
+            showUpgradeModal();
+        } else {
+            showError(err.message || 'Request failed. Check the server logs.');
+            resultSection.classList.remove('hidden');
+        }
+      } finally {
+        chatInput.disabled = false;
+        chatSubmit.disabled = false;
+        chatSubmit.textContent = 'Send';
+      }
+    }
+
+    chatSubmit.addEventListener('click', handleChatSubmit);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleChatSubmit();
     });
   </script>
 </body>

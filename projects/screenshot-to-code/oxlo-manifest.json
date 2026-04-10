@@ -5,6 +5,6 @@
   "useCase": "Upload a UI screenshot and get Tailwind/React code instantly.",
   "model": "Vision-Model",
   "author": "ArunMadhavan EVR",
-  "port_number": 8000,
-  "demo_url": "http://localhost:8000"
+  "port_number": 8001,
+  "demo_url": "http://localhost:8001"
 }

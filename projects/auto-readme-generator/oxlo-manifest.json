@@ -1,0 +1,10 @@
+{
+  "name": "Auto README Generator",
+  "category": "Documentation",
+  "problem": "Writing a good README is often skipped or done poorly.",
+  "useCase": "Paste code or project context to generate a professional README.md.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8008,
+  "demo_url": "http://localhost:8008"
+}

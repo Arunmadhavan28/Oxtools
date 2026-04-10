@@ -1,0 +1,10 @@
+{
+  "name": "PR Summarizer",
+  "category": "Developer Tools",
+  "problem": "Large pull requests are time-consuming to review.",
+  "useCase": "Paste a git diff and get a PR summary with risk analysis.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8005,
+  "demo_url": "http://localhost:8005"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "System Log Analyzer",
+  "category": "DevOps & Infrastructure",
+  "problem": "System logs are verbose and hard to parse under pressure.",
+  "useCase": "Paste raw logs to get a severity-ranked summary and remediation actions.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8007,
+  "demo_url": "http://localhost:8007"
+}

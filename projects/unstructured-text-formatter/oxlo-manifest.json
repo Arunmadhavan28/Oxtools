@@ -1,0 +1,10 @@
+{
+  "name": "Unstructured Text Formatter",
+  "category": "Data Processing",
+  "problem": "Users often have messy, copy-pasted text from websites that they need organized into a spreadsheet.",
+  "useCase": "Paste unstructured text and automatically organize it into markdown tables or CSV formats.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8011,
+  "demo_url": "http://localhost:8011"
+}
