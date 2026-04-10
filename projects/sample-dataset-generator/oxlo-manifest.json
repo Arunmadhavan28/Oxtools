@@ -1,0 +1,10 @@
+{
+  "name": "Sample Dataset Generator",
+  "category": "Data & APIs",
+  "problem": "Creating realistic test datasets manually is slow.",
+  "useCase": "Describe a data schema and get 10+ rows of realistic JSON/CSV data.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8009,
+  "demo_url": "http://localhost:8009"
+}

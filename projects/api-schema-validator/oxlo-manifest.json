@@ -1,0 +1,10 @@
+{
+  "name": "API Schema Validator",
+  "category": "Data & APIs",
+  "problem": "API schema migrations introduce silent breaking changes.",
+  "useCase": "Validate a new schema against an old one before deployment.",
+  "model": "DeepSeek R1",
+  "author": "ArunMadhavan EVR",
+  "port_number": 8006,
+  "demo_url": "http://localhost:8006"
+}
